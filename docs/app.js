@@ -17485,28 +17485,68 @@ async function decodeShareHash(hashOrUrl) {
     } else {
       return null;
     }
-    const parsed = JSON.parse(new TextDecoder().decode(jsonBytes));
-    if (!parsed || parsed.v !== 1 || typeof parsed.n !== "string" || !Array.isArray(parsed.f) || parsed.f.length === 0) {
+    return validateSharedPayload(JSON.parse(new TextDecoder().decode(jsonBytes)));
+  } catch {
+    return null;
+  }
+}
+function validateSharedPayload(parsed) {
+  if (!parsed || parsed.v !== 1 || typeof parsed.n !== "string" || !Array.isArray(parsed.f) || parsed.f.length === 0) {
+    return null;
+  }
+  const files = [];
+  for (const item of parsed.f) {
+    if (!item || typeof item.n !== "string" || typeof item.c !== "string") {
       return null;
     }
-    const files = [];
-    for (const item of parsed.f) {
-      if (!item || typeof item.n !== "string" || typeof item.c !== "string") {
-        return null;
-      }
-      const cleanName = item.n.trim() || `file${files.length + 1}.asm`;
-      files.push({ n: cleanName, c: item.c });
-    }
-    return {
-      v: 1,
-      n: parsed.n.trim() || "Payla\u015F\u0131lan Proje",
-      e: typeof parsed.e === "number" && parsed.e >= 0 && parsed.e < files.length ? parsed.e : 0,
-      a: typeof parsed.a === "number" && parsed.a >= 0 && parsed.a < files.length ? parsed.a : 0,
-      arch: parsed.arch,
-      syn: parsed.syn,
-      mem: parsed.mem,
-      f: files
-    };
+    const cleanName = item.n.trim() || `file${files.length + 1}.asm`;
+    files.push({ n: cleanName, c: item.c });
+  }
+  return {
+    v: 1,
+    n: parsed.n.trim() || "Payla\u015F\u0131lan Proje",
+    e: typeof parsed.e === "number" && parsed.e >= 0 && parsed.e < files.length ? parsed.e : 0,
+    a: typeof parsed.a === "number" && parsed.a >= 0 && parsed.a < files.length ? parsed.a : 0,
+    arch: parsed.arch,
+    syn: parsed.syn,
+    mem: parsed.mem,
+    f: files
+  };
+}
+
+// src/workspace/shortLinkClient.ts
+var SHARE_API = "https://shortlink.erdemyuksel04.workers.dev/api";
+var APP_ID = "assemblysim";
+var SHORT_HASH_PATTERN = /^#s=([A-Za-z0-9_-]{4,32})$/;
+var REQUEST_TIMEOUT_MS = 8e3;
+function withTimeout() {
+  return typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) } : {};
+}
+function extractShortShareId(hash) {
+  const match = SHORT_HASH_PATTERN.exec(hash);
+  return match ? match[1] : null;
+}
+async function createShortShareUrl(project, currentHref, fetchImpl = fetch) {
+  const res = await fetchImpl(`${SHARE_API}/create`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ appId: APP_ID, payload: buildSharedPayload(project) }),
+    ...withTimeout()
+  });
+  if (!res.ok) throw new Error(`share server: ${res.status}`);
+  const { id } = await res.json();
+  if (typeof id !== "string" || !/^[A-Za-z0-9_-]{4,32}$/.test(id)) throw new Error("share server: bad id");
+  const hashIndex = currentHref.indexOf("#");
+  const base = hashIndex === -1 ? currentHref : currentHref.slice(0, hashIndex);
+  return `${base}#s=${id}`;
+}
+async function fetchShortShare(id, fetchImpl = fetch) {
+  try {
+    const res = await fetchImpl(`${SHARE_API}/get/${encodeURIComponent(id)}`, withTimeout());
+    if (!res.ok) return null;
+    const body = await res.json();
+    if (body.appId !== APP_ID) return null;
+    return validateSharedPayload(body.payload);
   } catch {
     return null;
   }
@@ -27665,8 +27705,13 @@ var TopBar = class {
     try {
       this.callbacks.onBeforeShare?.();
       const project = this.workspace.getProject();
-      const hash = await encodeProjectToShareHash(project);
-      const url = buildShareUrl(window.location?.href ?? "", hash);
+      const href = window.location?.href ?? "";
+      let url;
+      try {
+        url = await createShortShareUrl(project, href);
+      } catch {
+        url = buildShareUrl(href, await encodeProjectToShareHash(project));
+      }
       let copied = false;
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         try {
@@ -29375,13 +29420,15 @@ var App = class {
   async handleIncomingShareHash() {
     if (typeof window === "undefined" || !window.location?.hash) return;
     const rawHash = window.location.hash;
-    if (!extractShareToken(rawHash)) return;
+    const shortId = extractShortShareId(rawHash);
+    if (!shortId && !extractShareToken(rawHash)) return;
     if (typeof window.history?.replaceState === "function") {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
-    const payload = await decodeShareHash(rawHash);
+    const payload = shortId ? await fetchShortShare(shortId) : await decodeShareHash(rawHash);
     if (!payload) {
-      await alertDialog("Payla\u015F\u0131m ba\u011Flant\u0131s\u0131 ge\xE7ersiz veya bozuk.", { title: "Proje a\xE7\u0131lamad\u0131" });
+      const message = shortId ? "Payla\u015F\u0131lan proje bulunamad\u0131 ya da sunucuya ula\u015F\u0131lamad\u0131." : "Payla\u015F\u0131m ba\u011Flant\u0131s\u0131 ge\xE7ersiz veya bozuk.";
+      await alertDialog(message, { title: "Proje a\xE7\u0131lamad\u0131" });
       return;
     }
     const confirmed = await confirmDialog(

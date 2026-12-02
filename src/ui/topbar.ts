@@ -1,5 +1,6 @@
 import { WorkspaceManager } from '../workspace/workspaceManager.js';
 import { encodeProjectToShareHash, buildShareUrl } from '../workspace/shareCodec.js';
+import { createShortShareUrl } from '../workspace/shortLinkClient.js';
 import { IdeLayoutPreset } from '../workspace/types.js';
 import { type CpuArch, type MemoryMode } from '../cpu/isaSpec.js';
 import { icon } from './icons.js';
@@ -758,8 +759,14 @@ export class TopBar {
     try {
       this.callbacks.onBeforeShare?.();
       const project = this.workspace.getProject();
-      const hash = await encodeProjectToShareHash(project);
-      const url = buildShareUrl(window.location?.href ?? '', hash);
+      const href = window.location?.href ?? '';
+      let url: string;
+      try {
+        url = await createShortShareUrl(project, href);
+      } catch {
+        // Share server unreachable, origin not registered (local dev) or project too large: use the self-contained link.
+        url = buildShareUrl(href, await encodeProjectToShareHash(project));
+      }
 
       let copied = false;
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {

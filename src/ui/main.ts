@@ -15,6 +15,7 @@ import {
 import { TooltipManager } from './tooltip.js';
 import { WorkspaceManager } from '../workspace/workspaceManager.js';
 import { decodeShareHash, extractShareToken } from '../workspace/shareCodec.js';
+import { extractShortShareId, fetchShortShare } from '../workspace/shortLinkClient.js';
 import { WorkspaceFile, IdeLayoutPreset } from '../workspace/types.js';
 import { alertDialog, confirmDialog } from './dialog.js';
 import { WorkspaceSidebar } from './sidebar.js';
@@ -689,16 +690,20 @@ export class App {
   private async handleIncomingShareHash(): Promise<void> {
     if (typeof window === 'undefined' || !window.location?.hash) return;
     const rawHash = window.location.hash;
-    if (!extractShareToken(rawHash)) return;
+    const shortId = extractShortShareId(rawHash);
+    if (!shortId && !extractShareToken(rawHash)) return;
 
     // Clean the URL hash so refreshes do not re-trigger the import prompt
     if (typeof window.history?.replaceState === 'function') {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
 
-    const payload = await decodeShareHash(rawHash);
+    const payload = shortId ? await fetchShortShare(shortId) : await decodeShareHash(rawHash);
     if (!payload) {
-      await alertDialog('Paylaşım bağlantısı geçersiz veya bozuk.', { title: 'Proje açılamadı' });
+      const message = shortId
+        ? 'Paylaşılan proje bulunamadı ya da sunucuya ulaşılamadı.'
+        : 'Paylaşım bağlantısı geçersiz veya bozuk.';
+      await alertDialog(message, { title: 'Proje açılamadı' });
       return;
     }
 

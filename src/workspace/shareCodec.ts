@@ -144,31 +144,35 @@ export async function decodeShareHash(hashOrUrl: string): Promise<SharedProjectP
       return null;
     }
 
-    const parsed = JSON.parse(new TextDecoder().decode(jsonBytes));
-    if (!parsed || parsed.v !== 1 || typeof parsed.n !== 'string' || !Array.isArray(parsed.f) || parsed.f.length === 0) {
-      return null;
-    }
-
-    const files: SharedProjectFile[] = [];
-    for (const item of parsed.f) {
-      if (!item || typeof item.n !== 'string' || typeof item.c !== 'string') {
-        return null;
-      }
-      const cleanName = item.n.trim() || `file${files.length + 1}.asm`;
-      files.push({ n: cleanName, c: item.c });
-    }
-
-    return {
-      v: 1,
-      n: parsed.n.trim() || 'Paylaşılan Proje',
-      e: typeof parsed.e === 'number' && parsed.e >= 0 && parsed.e < files.length ? parsed.e : 0,
-      a: typeof parsed.a === 'number' && parsed.a >= 0 && parsed.a < files.length ? parsed.a : 0,
-      arch: parsed.arch,
-      syn: parsed.syn,
-      mem: parsed.mem,
-      f: files,
-    };
+    return validateSharedPayload(JSON.parse(new TextDecoder().decode(jsonBytes)));
   } catch {
     return null;
   }
+}
+
+/** Checks untrusted shared data (from a URL hash or the share server) and normalizes it. */
+export function validateSharedPayload(parsed: any): SharedProjectPayload | null {
+  if (!parsed || parsed.v !== 1 || typeof parsed.n !== 'string' || !Array.isArray(parsed.f) || parsed.f.length === 0) {
+    return null;
+  }
+
+  const files: SharedProjectFile[] = [];
+  for (const item of parsed.f) {
+    if (!item || typeof item.n !== 'string' || typeof item.c !== 'string') {
+      return null;
+    }
+    const cleanName = item.n.trim() || `file${files.length + 1}.asm`;
+    files.push({ n: cleanName, c: item.c });
+  }
+
+  return {
+    v: 1,
+    n: parsed.n.trim() || 'Paylaşılan Proje',
+    e: typeof parsed.e === 'number' && parsed.e >= 0 && parsed.e < files.length ? parsed.e : 0,
+    a: typeof parsed.a === 'number' && parsed.a >= 0 && parsed.a < files.length ? parsed.a : 0,
+    arch: parsed.arch,
+    syn: parsed.syn,
+    mem: parsed.mem,
+    f: files,
+  };
 }
