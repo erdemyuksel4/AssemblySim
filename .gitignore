@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+*.local
+course-notes/
+__pycache__/
+.claude/
+CLAUDE.md
+.agents/
+archive/agents-*/

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#0f172a"/>
+  <g stroke="#38bdf8" stroke-width="3" stroke-linecap="round">
+    <path d="M18 2v6M32 2v6M46 2v6M18 56v6M32 56v6M46 56v6M2 18h6M2 32h6M2 46h6M56 18h6M56 32h6M56 46h6"/>
+  </g>
+  <rect x="11" y="11" width="42" height="42" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+  <text x="32" y="40" text-anchor="middle" font-family="Consolas, 'JetBrains Mono', monospace" font-weight="700" font-size="22" fill="#4ade80">86</text>
+</svg>

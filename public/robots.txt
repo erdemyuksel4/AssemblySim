@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /extracted_raw/
+
+Sitemap: https://erdemyuksel4.github.io/AssemblySim/sitemap.xml
