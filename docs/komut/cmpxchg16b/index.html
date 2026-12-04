@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CMPXCHG16B Komutu — Compare and Exchange 16 Bytes (128-bit Atomik CAS) | x86 Assembly | AssemblySim</title>
+<meta name="description" content="CMPXCHG16B komutu (x86-64+ x86 assembly): RDX:RAX içindeki 128-bit değeri [mem128] ile karşılaştırır: Eşitse RCX:RBX içindeki 128-bit değeri belleğe yazar…" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://erdemyuksel4.github.io/AssemblySim/komut/cmpxchg16b/" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="AssemblySim" />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:url" content="https://erdemyuksel4.github.io/AssemblySim/komut/cmpxchg16b/" />
+<meta property="og:title" content="CMPXCHG16B Komutu — Compare and Exchange 16 Bytes (128-bit Atomik CAS) | x86 Assembly | AssemblySim" />
+<meta property="og:description" content="CMPXCHG16B komutu (x86-64+ x86 assembly): RDX:RAX içindeki 128-bit değeri [mem128] ile karşılaştırır: Eşitse RCX:RBX içindeki 128-bit değeri belleğe yazar…" />
+<meta property="og:image" content="https://erdemyuksel4.github.io/AssemblySim/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CMPXCHG16B komutu — Compare and Exchange 16 Bytes (128-bit Atomik CAS)","description":"RDX:RAX içindeki 128-bit değeri [mem128] ile karşılaştırır: Eşitse RCX:RBX içindeki 128-bit değeri belleğe yazar ve ZF=1 yapar; değilse bellekteki değeri RDX:RAX'e okur ve ZF=0 yapar.","inLanguage":"tr","url":"https://erdemyuksel4.github.io/AssemblySim/komut/cmpxchg16b/","proficiencyLevel":"Beginner","about":"x86 assembly","author":{"@type":"Person","name":"Erdem Yüksel"},"isPartOf":{"@type":"WebSite","name":"AssemblySim","url":"https://erdemyuksel4.github.io/AssemblySim/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AssemblySim","item":"https://erdemyuksel4.github.io/AssemblySim/"},{"@type":"ListItem","position":2,"name":"Komut Kılavuzu","item":"https://erdemyuksel4.github.io/AssemblySim/komut/"},{"@type":"ListItem","position":3,"name":"CMPXCHG16B","item":"https://erdemyuksel4.github.io/AssemblySim/komut/cmpxchg16b/"}]}</script>
+<style>
+:root{color-scheme:dark light}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6;background:#0f172a;color:#e2e8f0}
+a{color:#7dd3fc}
+header,main,footer{max-width:820px;margin:0 auto;padding:0 18px}
+header{padding-top:20px;font-size:14px}
+h1{font-size:30px;margin:18px 0 4px}
+h2{font-size:20px;margin-top:32px;border-bottom:1px solid #334155;padding-bottom:4px}
+h3{font-size:16px;margin:22px 0 6px;font-family:'JetBrains Mono',Consolas,monospace;color:#fbbf24}
+.sub{color:#94a3b8;margin:0 0 16px}
+.tag{display:inline-block;background:#1e293b;border:1px solid #334155;border-radius:999px;padding:1px 10px;font-size:13px;margin-right:6px}
+pre{background:#020617;border:1px solid #334155;border-radius:8px;padding:12px 14px;overflow:auto;font-family:'JetBrains Mono',Consolas,monospace;font-size:14px}
+.note{color:#cbd5e1;font-size:14px;border-left:3px solid #38bdf8;padding-left:10px}
+.try{display:inline-block;background:#0284c7;color:#fff;text-decoration:none;padding:5px 12px;border-radius:6px;font-size:14px}
+.cta{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600;margin:12px 0}
+ul.grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+ul.grid a{display:block;background:#1e293b;border-radius:6px;padding:6px 10px;text-decoration:none}
+footer{color:#64748b;font-size:13px;padding:32px 18px 40px}
+</style>
+</head>
+<body>
+<header><a href="../../">AssemblySim</a> › <a href="../">Komut Kılavuzu</a> › CMPXCHG16B</header>
+<main>
+<h1>CMPXCHG16B komutu</h1>
+<p class="sub">Compare and Exchange 16 Bytes (128-bit Atomik CAS)</p>
+<p><span class="tag">Aritmetik</span><span class="tag">x86-64 ve sonrası</span></p>
+<p>RDX:RAX içindeki 128-bit değeri [mem128] ile karşılaştırır: Eşitse RCX:RBX içindeki 128-bit değeri belleğe yazar ve ZF=1 yapar; değilse bellekteki değeri RDX:RAX'e okur ve ZF=0 yapar.</p>
+<p><strong>Bayraklar:</strong> Yalnızca ZF güncellenir.</p>
+<p><strong>Kurallar:</strong> Yalnızca x86-64 Long Mode'da geçerlidir (REX.W + 0F C7 /1). Bellek operandı 16-bayt hizalı (aligned) olmalıdır.</p>
+<a class="cta" href="../../?ref=komut">AssemblySim'i aç — CMPXCHG16B komutunu kendin dene</a>
+<h2>Kullanım biçimleri ve örnekler</h2>
+<h3>LOCK CMPXCHG16B [mem128]</h3>
+<p>128-bit çift-işaretçi (pointer + sayaç) yapılarını atomik günceller (ABA problemini önler).</p>
+<pre><code>LOCK CMPXCHG16B [RDI]</code></pre>
+<p class="note">Modern 64-bit kilitsiz (lock-free) kuyruk ve bellek ayırıcılarında kullanılır.</p>
+<p><a class="try" href="https://erdemyuksel4.github.io/AssemblySim/?ref=komut#share=u:eyJ2IjoxLCJuIjoiQ01QWENIRzE2QiDDtnJuZcSfaSIsImFyY2giOiJ4ODZfNjQiLCJmIjpbeyJuIjoibWFpbi5hc20iLCJjIjoiOyBDTVBYQ0hHMTZCIOKAlCBDb21wYXJlIGFuZCBFeGNoYW5nZSAxNiBCeXRlcyAoMTI4LWJpdCBBdG9taWsgQ0FTKVxuTE9DSyBDTVBYQ0hHMTZCIFtSREldXG4ifV19" rel="nofollow">▶ Bu örneği simülatörde çalıştır</a></p>
+<h2>İlgili komutlar</h2>
+<ul class="grid"><li><a href="../add/">ADD</a></li><li><a href="../adc/">ADC</a></li><li><a href="../sub/">SUB</a></li><li><a href="../sbb/">SBB</a></li><li><a href="../inc/">INC</a></li><li><a href="../dec/">DEC</a></li><li><a href="../cmp/">CMP</a></li><li><a href="../neg/">NEG</a></li><li><a href="../mul/">MUL</a></li><li><a href="../imul/">IMUL</a></li><li><a href="../div/">DIV</a></li><li><a href="../idiv/">IDIV</a></li></ul>
+</main>
+<footer>AssemblySim — tarayıcıda çalışan ücretsiz 8086 / x86 assembly IDE &amp; simülatör. Kurulum gerektirmez; emu8086'ya web tabanlı alternatif. <a href="https://github.com/erdemyuksel4/AssemblySim">GitHub</a></footer>
+</body>
+</html>

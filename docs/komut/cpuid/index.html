@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CPUID Komutu — CPU Identification (İşlemci Kimlik ve Özellik Sorgulama) | x86 Assembly | AssemblySim</title>
+<meta name="description" content="CPUID komutu (Pentium+ x86 assembly): EAX (ve bazen ECX) içindeki yaprak (leaf) koduna göre işlemcinin üretici bilgisini, modelini ve donanım…" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://erdemyuksel4.github.io/AssemblySim/komut/cpuid/" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="AssemblySim" />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:url" content="https://erdemyuksel4.github.io/AssemblySim/komut/cpuid/" />
+<meta property="og:title" content="CPUID Komutu — CPU Identification (İşlemci Kimlik ve Özellik Sorgulama) | x86 Assembly | AssemblySim" />
+<meta property="og:description" content="CPUID komutu (Pentium+ x86 assembly): EAX (ve bazen ECX) içindeki yaprak (leaf) koduna göre işlemcinin üretici bilgisini, modelini ve donanım…" />
+<meta property="og:image" content="https://erdemyuksel4.github.io/AssemblySim/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CPUID komutu — CPU Identification (İşlemci Kimlik ve Özellik Sorgulama)","description":"EAX (ve bazen ECX) içindeki yaprak (leaf) koduna göre işlemcinin üretici bilgisini, modelini ve donanım özelliklerini EAX, EBX, ECX, EDX yazmaçlarına döndürür.","inLanguage":"tr","url":"https://erdemyuksel4.github.io/AssemblySim/komut/cpuid/","proficiencyLevel":"Beginner","about":"x86 assembly","author":{"@type":"Person","name":"Erdem Yüksel"},"isPartOf":{"@type":"WebSite","name":"AssemblySim","url":"https://erdemyuksel4.github.io/AssemblySim/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AssemblySim","item":"https://erdemyuksel4.github.io/AssemblySim/"},{"@type":"ListItem","position":2,"name":"Komut Kılavuzu","item":"https://erdemyuksel4.github.io/AssemblySim/komut/"},{"@type":"ListItem","position":3,"name":"CPUID","item":"https://erdemyuksel4.github.io/AssemblySim/komut/cpuid/"}]}</script>
+<style>
+:root{color-scheme:dark light}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6;background:#0f172a;color:#e2e8f0}
+a{color:#7dd3fc}
+header,main,footer{max-width:820px;margin:0 auto;padding:0 18px}
+header{padding-top:20px;font-size:14px}
+h1{font-size:30px;margin:18px 0 4px}
+h2{font-size:20px;margin-top:32px;border-bottom:1px solid #334155;padding-bottom:4px}
+h3{font-size:16px;margin:22px 0 6px;font-family:'JetBrains Mono',Consolas,monospace;color:#fbbf24}
+.sub{color:#94a3b8;margin:0 0 16px}
+.tag{display:inline-block;background:#1e293b;border:1px solid #334155;border-radius:999px;padding:1px 10px;font-size:13px;margin-right:6px}
+pre{background:#020617;border:1px solid #334155;border-radius:8px;padding:12px 14px;overflow:auto;font-family:'JetBrains Mono',Consolas,monospace;font-size:14px}
+.note{color:#cbd5e1;font-size:14px;border-left:3px solid #38bdf8;padding-left:10px}
+.try{display:inline-block;background:#0284c7;color:#fff;text-decoration:none;padding:5px 12px;border-radius:6px;font-size:14px}
+.cta{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600;margin:12px 0}
+ul.grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+ul.grid a{display:block;background:#1e293b;border-radius:6px;padding:6px 10px;text-decoration:none}
+footer{color:#64748b;font-size:13px;padding:32px 18px 40px}
+</style>
+</head>
+<body>
+<header><a href="../../">AssemblySim</a> › <a href="../">Komut Kılavuzu</a> › CPUID</header>
+<main>
+<h1>CPUID komutu</h1>
+<p class="sub">CPU Identification (İşlemci Kimlik ve Özellik Sorgulama)</p>
+<p><span class="tag">Bayrak &amp; Kontrol</span><span class="tag">Pentium ve sonrası</span></p>
+<p>EAX (ve bazen ECX) içindeki yaprak (leaf) koduna göre işlemcinin üretici bilgisini, modelini ve donanım özelliklerini EAX, EBX, ECX, EDX yazmaçlarına döndürür.</p>
+<p><strong>Bayraklar:</strong> Hiçbir bayrağı etkilemez.</p>
+<p><strong>Kurallar:</strong> Pentium (ve geç 486 modelleri) ile eklenmiştir. EFLAGS.ID (bit 21) değiştirilebiliyorsa CPUID destekleniyor demektir. EAX=0 üretici dizesini (&quot;GenuineIntel&quot;) EBX:EDX:ECX'te döndürür.</p>
+<a class="cta" href="../../?ref=komut">AssemblySim'i aç — CPUID komutunu kendin dene</a>
+<h2>Kullanım biçimleri ve örnekler</h2>
+<h3>CPUID</h3>
+<p>EAX içindeki sorgu numarasına göre işlemci bilgisini döndürür.</p>
+<pre><code>XOR EAX, EAX    ; Leaf 0: Üretici Kimliği
+CPUID           ; EAX = Maks leaf, EBX:EDX:ECX = Üretici Adı
+MOV EAX, 1      ; Leaf 1: Özellik Bayrakları
+CPUID</code></pre>
+<p class="note">x86-64'te RAX..RDX yazmaçlarının üst 32 bitini sıfırlar.</p>
+<p><a class="try" href="https://erdemyuksel4.github.io/AssemblySim/?ref=komut#share=u:eyJ2IjoxLCJuIjoiQ1BVSUQgw7ZybmXEn2kiLCJhcmNoIjoicGVudGl1bSIsImYiOlt7Im4iOiJtYWluLmFzbSIsImMiOiI7IENQVUlEIOKAlCBDUFUgSWRlbnRpZmljYXRpb24gKMSwxZ9sZW1jaSBLaW1saWsgdmUgw5Z6ZWxsaWsgU29yZ3VsYW1hKVxuWE9SIEVBWCwgRUFYICAgIDsgTGVhZiAwOiDDnHJldGljaSBLaW1sacSfaVxuQ1BVSUQgICAgICAgICAgIDsgRUFYID0gTWFrcyBsZWFmLCBFQlg6RURYOkVDWCA9IMOccmV0aWNpIEFkxLFcbk1PViBFQVgsIDEgICAgICA7IExlYWYgMTogw5Z6ZWxsaWsgQmF5cmFrbGFyxLFcbkNQVUlEXG4ifV19" rel="nofollow">▶ Bu örneği simülatörde çalıştır</a></p>
+<h2>İlgili komutlar</h2>
+<ul class="grid"><li><a href="../clc-stc-cmc/">CLC / STC / CMC</a></li><li><a href="../cld-std/">CLD / STD</a></li><li><a href="../cli-sti/">CLI / STI</a></li><li><a href="../lahf-sahf/">LAHF / SAHF</a></li><li><a href="../nop/">NOP</a></li><li><a href="../hlt/">HLT</a></li><li><a href="../int/">INT</a></li><li><a href="../iret/">IRET</a></li><li><a href="../into/">INTO</a></li><li><a href="../clts/">CLTS</a></li><li><a href="../lgdt-sgdt/">LGDT / SGDT</a></li><li><a href="../lidt-sidt/">LIDT / SIDT</a></li></ul>
+</main>
+<footer>AssemblySim — tarayıcıda çalışan ücretsiz 8086 / x86 assembly IDE &amp; simülatör. Kurulum gerektirmez; emu8086'ya web tabanlı alternatif. <a href="https://github.com/erdemyuksel4/AssemblySim">GitHub</a></footer>
+</body>
+</html>

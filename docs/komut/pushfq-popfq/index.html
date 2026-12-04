@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUSHFQ / POPFQ Komutu — Push / Pop 64-bit RFLAGS Register | x86 Assembly | AssemblySim</title>
+<meta name="description" content="PUSHFQ / POPFQ komutu (x86-64+ x86 assembly): PUSHFQ 64-bit RFLAGS yazmacını yığına atar (RSP 8 azalır); POPFQ ise yığından 64-bit değer çekip RFLAGS'e…" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://erdemyuksel4.github.io/AssemblySim/komut/pushfq-popfq/" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="AssemblySim" />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:url" content="https://erdemyuksel4.github.io/AssemblySim/komut/pushfq-popfq/" />
+<meta property="og:title" content="PUSHFQ / POPFQ Komutu — Push / Pop 64-bit RFLAGS Register | x86 Assembly | AssemblySim" />
+<meta property="og:description" content="PUSHFQ / POPFQ komutu (x86-64+ x86 assembly): PUSHFQ 64-bit RFLAGS yazmacını yığına atar (RSP 8 azalır); POPFQ ise yığından 64-bit değer çekip RFLAGS'e…" />
+<meta property="og:image" content="https://erdemyuksel4.github.io/AssemblySim/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"PUSHFQ / POPFQ komutu — Push / Pop 64-bit RFLAGS Register","description":"PUSHFQ 64-bit RFLAGS yazmacını yığına atar (RSP 8 azalır); POPFQ ise yığından 64-bit değer çekip RFLAGS'e yükler.","inLanguage":"tr","url":"https://erdemyuksel4.github.io/AssemblySim/komut/pushfq-popfq/","proficiencyLevel":"Beginner","about":"x86 assembly","author":{"@type":"Person","name":"Erdem Yüksel"},"isPartOf":{"@type":"WebSite","name":"AssemblySim","url":"https://erdemyuksel4.github.io/AssemblySim/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AssemblySim","item":"https://erdemyuksel4.github.io/AssemblySim/"},{"@type":"ListItem","position":2,"name":"Komut Kılavuzu","item":"https://erdemyuksel4.github.io/AssemblySim/komut/"},{"@type":"ListItem","position":3,"name":"PUSHFQ / POPFQ","item":"https://erdemyuksel4.github.io/AssemblySim/komut/pushfq-popfq/"}]}</script>
+<style>
+:root{color-scheme:dark light}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6;background:#0f172a;color:#e2e8f0}
+a{color:#7dd3fc}
+header,main,footer{max-width:820px;margin:0 auto;padding:0 18px}
+header{padding-top:20px;font-size:14px}
+h1{font-size:30px;margin:18px 0 4px}
+h2{font-size:20px;margin-top:32px;border-bottom:1px solid #334155;padding-bottom:4px}
+h3{font-size:16px;margin:22px 0 6px;font-family:'JetBrains Mono',Consolas,monospace;color:#fbbf24}
+.sub{color:#94a3b8;margin:0 0 16px}
+.tag{display:inline-block;background:#1e293b;border:1px solid #334155;border-radius:999px;padding:1px 10px;font-size:13px;margin-right:6px}
+pre{background:#020617;border:1px solid #334155;border-radius:8px;padding:12px 14px;overflow:auto;font-family:'JetBrains Mono',Consolas,monospace;font-size:14px}
+.note{color:#cbd5e1;font-size:14px;border-left:3px solid #38bdf8;padding-left:10px}
+.try{display:inline-block;background:#0284c7;color:#fff;text-decoration:none;padding:5px 12px;border-radius:6px;font-size:14px}
+.cta{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600;margin:12px 0}
+ul.grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+ul.grid a{display:block;background:#1e293b;border-radius:6px;padding:6px 10px;text-decoration:none}
+footer{color:#64748b;font-size:13px;padding:32px 18px 40px}
+</style>
+</head>
+<body>
+<header><a href="../../">AssemblySim</a> › <a href="../">Komut Kılavuzu</a> › PUSHFQ / POPFQ</header>
+<main>
+<h1>PUSHFQ / POPFQ komutu</h1>
+<p class="sub">Push / Pop 64-bit RFLAGS Register</p>
+<p><span class="tag">Bayrak &amp; Kontrol</span><span class="tag">x86-64 ve sonrası</span></p>
+<p>PUSHFQ 64-bit RFLAGS yazmacını yığına atar (RSP 8 azalır); POPFQ ise yığından 64-bit değer çekip RFLAGS'e yükler.</p>
+<p><strong>Bayraklar:</strong> POPFQ kullanıcı bayraklarını (ve CPL=0 ise sistem bayraklarını) günceller.</p>
+<p><strong>Kurallar:</strong> x86-64 Long Mode'da 32-bit PUSHFD/POPFD yerine kullanılır; yığın boyutu 8 bayttır.</p>
+<a class="cta" href="../../?ref=komut">AssemblySim'i aç — PUSHFQ / POPFQ komutunu kendin dene</a>
+<h2>Kullanım biçimleri ve örnekler</h2>
+<h3>PUSHFQ / POPFQ</h3>
+<p>64-bit RFLAGS yazmacını yığına kaydeder veya geri yükler.</p>
+<pre><code>PUSHFQ
+POP RAX         ; RFLAGS içeriğini RAX'e al</code></pre>
+<p class="note">RFLAGS'in üst 32 biti donanımsal olarak 0 ayrılmıştır.</p>
+<p><a class="try" href="https://erdemyuksel4.github.io/AssemblySim/?ref=komut#share=u:eyJ2IjoxLCJuIjoiUFVTSEZRIC8gUE9QRlEgw7ZybmXEn2kiLCJhcmNoIjoieDg2XzY0IiwiZiI6W3sibiI6Im1haW4uYXNtIiwiYyI6IjsgUFVTSEZRIC8gUE9QRlEg4oCUIFB1c2ggLyBQb3AgNjQtYml0IFJGTEFHUyBSZWdpc3RlclxuUFVTSEZRXG5QT1AgUkFYICAgICAgICAgOyBSRkxBR1MgacOnZXJpxJ9pbmkgUkFYJ2UgYWxcbiJ9XX0" rel="nofollow">▶ Bu örneği simülatörde çalıştır</a></p>
+<h2>İlgili komutlar</h2>
+<ul class="grid"><li><a href="../clc-stc-cmc/">CLC / STC / CMC</a></li><li><a href="../cld-std/">CLD / STD</a></li><li><a href="../cli-sti/">CLI / STI</a></li><li><a href="../lahf-sahf/">LAHF / SAHF</a></li><li><a href="../nop/">NOP</a></li><li><a href="../hlt/">HLT</a></li><li><a href="../int/">INT</a></li><li><a href="../iret/">IRET</a></li><li><a href="../into/">INTO</a></li><li><a href="../clts/">CLTS</a></li><li><a href="../lgdt-sgdt/">LGDT / SGDT</a></li><li><a href="../lidt-sidt/">LIDT / SIDT</a></li></ul>
+</main>
+<footer>AssemblySim — tarayıcıda çalışan ücretsiz 8086 / x86 assembly IDE &amp; simülatör. Kurulum gerektirmez; emu8086'ya web tabanlı alternatif. <a href="https://github.com/erdemyuksel4/AssemblySim">GitHub</a></footer>
+</body>
+</html>

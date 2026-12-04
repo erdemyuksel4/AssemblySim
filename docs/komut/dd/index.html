@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DD Komutu — Define Doubleword (32-bit Veri Tanımlama) | x86 Assembly | AssemblySim</title>
+<meta name="description" content="DD komutu (8086+ x86 assembly): Bellekte 32-bitlik (4 bayt, Little-Endian) çift kelime veri veya uzak (FAR) gösterici tanımlar." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://erdemyuksel4.github.io/AssemblySim/komut/dd/" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="AssemblySim" />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:url" content="https://erdemyuksel4.github.io/AssemblySim/komut/dd/" />
+<meta property="og:title" content="DD Komutu — Define Doubleword (32-bit Veri Tanımlama) | x86 Assembly | AssemblySim" />
+<meta property="og:description" content="DD komutu (8086+ x86 assembly): Bellekte 32-bitlik (4 bayt, Little-Endian) çift kelime veri veya uzak (FAR) gösterici tanımlar." />
+<meta property="og:image" content="https://erdemyuksel4.github.io/AssemblySim/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"DD komutu — Define Doubleword (32-bit Veri Tanımlama)","description":"Bellekte 32-bitlik (4 bayt, Little-Endian) çift kelime veri veya uzak (FAR) gösterici tanımlar.","inLanguage":"tr","url":"https://erdemyuksel4.github.io/AssemblySim/komut/dd/","proficiencyLevel":"Beginner","about":"x86 assembly","author":{"@type":"Person","name":"Erdem Yüksel"},"isPartOf":{"@type":"WebSite","name":"AssemblySim","url":"https://erdemyuksel4.github.io/AssemblySim/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AssemblySim","item":"https://erdemyuksel4.github.io/AssemblySim/"},{"@type":"ListItem","position":2,"name":"Komut Kılavuzu","item":"https://erdemyuksel4.github.io/AssemblySim/komut/"},{"@type":"ListItem","position":3,"name":"DD","item":"https://erdemyuksel4.github.io/AssemblySim/komut/dd/"}]}</script>
+<style>
+:root{color-scheme:dark light}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6;background:#0f172a;color:#e2e8f0}
+a{color:#7dd3fc}
+header,main,footer{max-width:820px;margin:0 auto;padding:0 18px}
+header{padding-top:20px;font-size:14px}
+h1{font-size:30px;margin:18px 0 4px}
+h2{font-size:20px;margin-top:32px;border-bottom:1px solid #334155;padding-bottom:4px}
+h3{font-size:16px;margin:22px 0 6px;font-family:'JetBrains Mono',Consolas,monospace;color:#fbbf24}
+.sub{color:#94a3b8;margin:0 0 16px}
+.tag{display:inline-block;background:#1e293b;border:1px solid #334155;border-radius:999px;padding:1px 10px;font-size:13px;margin-right:6px}
+pre{background:#020617;border:1px solid #334155;border-radius:8px;padding:12px 14px;overflow:auto;font-family:'JetBrains Mono',Consolas,monospace;font-size:14px}
+.note{color:#cbd5e1;font-size:14px;border-left:3px solid #38bdf8;padding-left:10px}
+.try{display:inline-block;background:#0284c7;color:#fff;text-decoration:none;padding:5px 12px;border-radius:6px;font-size:14px}
+.cta{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600;margin:12px 0}
+ul.grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+ul.grid a{display:block;background:#1e293b;border-radius:6px;padding:6px 10px;text-decoration:none}
+footer{color:#64748b;font-size:13px;padding:32px 18px 40px}
+</style>
+</head>
+<body>
+<header><a href="../../">AssemblySim</a> › <a href="../">Komut Kılavuzu</a> › DD</header>
+<main>
+<h1>DD komutu</h1>
+<p class="sub">Define Doubleword (32-bit Veri Tanımlama)</p>
+<p><span class="tag">Yönergeler</span><span class="tag">8086 ve sonrası</span></p>
+<p>Bellekte 32-bitlik (4 bayt, Little-Endian) çift kelime veri veya uzak (FAR) gösterici tanımlar.</p>
+<p><strong>Bayraklar:</strong> Bayrakları etkilemez (Assembler yönergesidir).</p>
+<p><strong>Kurallar:</strong> Assembler sözdiziminde 8086 temel yönerge kümesinde (far pointer tablosu için) yer alır; yoğunlukla 80386+ 32-bit veri tanımlarında kullanılır.</p>
+<a class="cta" href="../../?ref=komut">AssemblySim'i aç — DD komutunu kendin dene</a>
+<h2>Kullanım biçimleri ve örnekler</h2>
+<h3>label DD val1, val2, ...</h3>
+<p>Her eleman için 4 baytlık 32-bit tamsayı ayırır.</p>
+<pre><code>SAYAC DD 100000
+ADRES_TABLO DD 12345678H, 0AABBCCDDH</code></pre>
+<p class="note">Little-Endian nedeniyle 12345678H bellekte 78 56 34 12 sırasıyla saklanır.</p>
+<p><a class="try" href="https://erdemyuksel4.github.io/AssemblySim/?ref=komut#share=u:eyJ2IjoxLCJuIjoiREQgw7ZybmXEn2kiLCJhcmNoIjoiODA4NiIsImYiOlt7Im4iOiJtYWluLmFzbSIsImMiOiI7IEREIOKAlCBEZWZpbmUgRG91Ymxld29yZCAoMzItYml0IFZlcmkgVGFuxLFtbGFtYSlcblNBWUFDIEREIDEwMDAwMFxuQURSRVNfVEFCTE8gREQgMTIzNDU2NzhILCAwQUFCQkNDRERIXG4ifV19" rel="nofollow">▶ Bu örneği simülatörde çalıştır</a></p>
+<h2>İlgili komutlar</h2>
+<ul class="grid"><li><a href="../org/">ORG</a></li><li><a href="../db-dw/">DB / DW</a></li><li><a href="../dup/">DUP</a></li><li><a href="../offset/">OFFSET</a></li><li><a href="../byte-word-ptr/">BYTE / WORD PTR</a></li><li><a href="../model/">.MODEL</a></li><li><a href="../data/">.DATA</a></li><li><a href="../code/">.CODE</a></li><li><a href="../stack/">.STACK</a></li><li><a href="../data-code/">@DATA / @CODE</a></li><li><a href="../segment-ends/">SEGMENT / ENDS</a></li><li><a href="../assume/">ASSUME</a></li></ul>
+</main>
+<footer>AssemblySim — tarayıcıda çalışan ücretsiz 8086 / x86 assembly IDE &amp; simülatör. Kurulum gerektirmez; emu8086'ya web tabanlı alternatif. <a href="https://github.com/erdemyuksel4/AssemblySim">GitHub</a></footer>
+</body>
+</html>

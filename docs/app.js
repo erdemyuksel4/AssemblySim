@@ -961,8 +961,8 @@ function getCpuSpec(arch) {
   }
   return CPU_SPECS[arch];
 }
-function isCpuAtLeast(active, minRequired) {
-  return getCpuSpec(active).rank >= getCpuSpec(minRequired).rank;
+function isCpuAtLeast(active2, minRequired) {
+  return getCpuSpec(active2).rank >= getCpuSpec(minRequired).rank;
 }
 function hasCpuFeature(arch, feature) {
   return getCpuSpec(arch).features.has(feature);
@@ -1738,15 +1738,15 @@ var REGISTER_MIN_CPU = {
   YMM14: "x86_64",
   YMM15: "x86_64"
 };
-function checkInstructionSupport(mnemonic, active) {
+function checkInstructionSupport(mnemonic, active2) {
   const u = mnemonic.trim().toUpperCase();
   const rule = INSTRUCTION_RULES[u];
   if (!rule) {
     return { ok: true };
   }
-  const activeSpec = getCpuSpec(active);
+  const activeSpec = getCpuSpec(active2);
   const minSpec = getCpuSpec(rule.minCpu);
-  if (!isCpuAtLeast(active, rule.minCpu)) {
+  if (!isCpuAtLeast(active2, rule.minCpu)) {
     return {
       ok: false,
       minCpu: rule.minCpu,
@@ -1754,7 +1754,7 @@ function checkInstructionSupport(mnemonic, active) {
       error: `'${u}' komutu se\xE7ili i\u015Flemci mimarisinde (${activeSpec.label}) mevcut de\u011Fildir! Bu komut en az ${minSpec.label} gerektirir.`
     };
   }
-  if (active === "x86_64" && rule.removedIn64) {
+  if (active2 === "x86_64" && rule.removedIn64) {
     return {
       ok: false,
       minCpu: rule.minCpu,
@@ -1768,14 +1768,14 @@ function checkInstructionSupport(mnemonic, active) {
     removedIn64: rule.removedIn64
   };
 }
-function checkRegisterSupport(regName, active) {
+function checkRegisterSupport(regName, active2) {
   const u = regName.trim().toUpperCase();
   const minCpu = REGISTER_MIN_CPU[u];
   if (!minCpu) {
     return { ok: false };
   }
-  if (!isCpuAtLeast(active, minCpu)) {
-    const activeSpec = getCpuSpec(active);
+  if (!isCpuAtLeast(active2, minCpu)) {
+    const activeSpec = getCpuSpec(active2);
     const minSpec = getCpuSpec(minCpu);
     return {
       ok: false,
@@ -1785,25 +1785,25 @@ function checkRegisterSupport(regName, active) {
   }
   return { ok: true, minCpu };
 }
-function getSupportedOpcodes(active) {
+function getSupportedOpcodes(active2) {
   const set = /* @__PURE__ */ new Set();
   for (const [op, rule] of Object.entries(INSTRUCTION_RULES)) {
-    if (!isCpuAtLeast(active, rule.minCpu)) continue;
-    if (active === "x86_64" && rule.removedIn64) continue;
+    if (!isCpuAtLeast(active2, rule.minCpu)) continue;
+    if (active2 === "x86_64" && rule.removedIn64) continue;
     set.add(op);
   }
   return set;
 }
-function getSupportedRegisters(active) {
+function getSupportedRegisters(active2) {
   const set = /* @__PURE__ */ new Set();
   for (const [reg, minCpu] of Object.entries(REGISTER_MIN_CPU)) {
-    if (isCpuAtLeast(active, minCpu)) {
+    if (isCpuAtLeast(active2, minCpu)) {
       set.add(reg);
     }
   }
   return set;
 }
-function getSupportedDirectives(active) {
+function getSupportedDirectives(active2) {
   const base = [
     "ORG",
     "DB",
@@ -1837,18 +1837,18 @@ function getSupportedDirectives(active) {
     "CODE"
   ];
   const set = new Set(base);
-  if (isCpuAtLeast(active, "80386")) {
+  if (isCpuAtLeast(active2, "80386")) {
     set.add("DWORD");
     set.add("FWORD");
   }
-  if (isCpuAtLeast(active, "pentium")) {
+  if (isCpuAtLeast(active2, "pentium")) {
     set.add("DQ");
     set.add("QWORD");
     set.add("MMWORD");
     set.add("XMMWORD");
     set.add("OWORD");
   }
-  if (active === "x86_64") {
+  if (active2 === "x86_64") {
     set.add("REL");
     set.add("YMMWORD");
     set.add("YWORD");
@@ -17672,8 +17672,8 @@ var WorkspaceSidebar = class {
     const isManualActive = this.callbacks.isManualOpen ? this.callbacks.isManualOpen() : false;
     const isOtherActive = isManualActive;
     const section = isManualActive ? this.callbacks.getManualSection?.() ?? "instructions" : null;
-    const navButton = (id, active, tone, title, icon2, label, extra = "") => `
-        <button class="sidebar-nav-btn ${extra} ${active ? "is-active" : ""}" id="${id}" data-tone="${tone}" title="${title}" aria-pressed="${active ? "true" : "false"}">
+    const navButton = (id, active2, tone, title, icon2, label, extra = "") => `
+        <button class="sidebar-nav-btn ${extra} ${active2 ? "is-active" : ""}" id="${id}" data-tone="${tone}" title="${title}" aria-pressed="${active2 ? "true" : "false"}">
           <span class="footer-btn-icon" aria-hidden="true">${icon2}</span>
           <span class="footer-btn-text">${label}</span>
         </button>`;
@@ -18961,15 +18961,15 @@ var Editor = class _Editor {
     }
   }
   toggleBreakpoint(line) {
-    let active = false;
+    let active2 = false;
     if (this.breakpoints.has(line)) {
       this.breakpoints.delete(line);
     } else {
       this.breakpoints.add(line);
-      active = true;
+      active2 = true;
     }
     this.updateGutter();
-    this.onBreakpointToggle?.(line, active);
+    this.onBreakpointToggle?.(line, active2);
   }
   isBreakpoint(line) {
     return this.breakpoints.has(line);
@@ -19021,6 +19021,10 @@ var Editor = class _Editor {
     this.updateGutter();
     this.updateHighlighting();
     this.onDiagnosticsChange?.([]);
+  }
+  /** Metin alanını odaklar (imleç konumu korunur). */
+  focus() {
+    this.textarea.focus();
   }
   focusLine(line) {
     this.scrollToLine(line);
@@ -20848,9 +20852,9 @@ var ConsoleView = class {
     }
     if (waiting) {
       this.refreshCrtScreen();
-      const active = typeof document !== "undefined" ? document.activeElement : null;
-      const tag = active?.tagName;
-      const userIsTyping = !!active && (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT" || active.isContentEditable);
+      const active2 = typeof document !== "undefined" ? document.activeElement : null;
+      const tag = active2?.tagName;
+      const userIsTyping = !!active2 && (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT" || active2.isContentEditable);
       if (!userIsTyping) {
         this.focusScreen();
       }
@@ -21081,8 +21085,8 @@ var ConsoleView = class {
   /** Klavye ekran elemanında mı? */
   isScreenFocused() {
     if (typeof document === "undefined") return false;
-    const active = document.activeElement;
-    return !!active && (active === this.screenWrapperEl || active === this.queryCrt("#crt-text-terminal"));
+    const active2 = document.activeElement;
+    return !!active2 && (active2 === this.screenWrapperEl || active2 === this.queryCrt("#crt-text-terminal"));
   }
   /** Görünür ekranı (grafik modunda grafik ekranı, değilse metin terminali) odaklar. */
   focusScreen() {
@@ -26960,7 +26964,8 @@ var PATHS = {
   "arrow-left": '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   gauge: '<path d="M4.5 18a9 9 0 1 1 15 0"/><path d="m12 13 4-5"/>',
-  hash: '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>'
+  hash: '<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>',
+  sparkles: '<path d="M10 3.5 11.8 8.2 16.5 10l-4.7 1.8L10 16.5l-1.8-4.7L3.5 10l4.7-1.8z"/><path d="M18 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>'
 };
 var FILLED = /* @__PURE__ */ new Set(["play", "pause", "stop"]);
 function icon(name, opts = {}) {
@@ -27045,8 +27050,8 @@ function moveMenuFocus(e2, menu, selector = MENU_ITEM_SELECTOR) {
   if (!menu) return false;
   const items = visibleItems(menu, selector);
   if (items.length === 0) return false;
-  const active = document.activeElement;
-  const idx = active ? items.indexOf(active) : -1;
+  const active2 = document.activeElement;
+  const idx = active2 ? items.indexOf(active2) : -1;
   let next = -1;
   switch (e2.key) {
     case "ArrowDown":
@@ -27261,6 +27266,7 @@ var TopBar = class {
 
       <!-- Sa\u011F Taraf: Tema ge\xE7i\u015Fi -->
       <div class="topbar-right">
+        <button type="button" class="topbar-icon-btn topbar-welcome-btn" id="btn-show-welcome" title="AssemblySim ile neler yapabilirsiniz?" aria-label="\xD6zellikleri tan\u0131t">${icon("sparkles")}<span class="topbar-welcome-label">\xD6zellikler</span></button>
         ${this.renderThemeButton()}
       </div>
     `;
@@ -27272,6 +27278,10 @@ var TopBar = class {
     return `<button type="button" class="topbar-icon-btn" id="btn-theme-toggle" title="${label}" aria-label="${label}">${icon(isDark ? "sun" : "moon")}</button>`;
   }
   bindDomEvents() {
+    this.container.querySelector("#btn-show-welcome")?.addEventListener("click", () => {
+      this.closeAllMenus();
+      this.callbacks.onShowWelcome?.();
+    });
     this.container.querySelector("#btn-theme-toggle")?.addEventListener("click", () => {
       toggleTheme();
       this.render();
@@ -27921,20 +27931,20 @@ var BottomBar = class {
     const previewSyntax = this.hoveredSyntax ?? currentSyntax;
     const cpuItemsHtml = CPU_ORDER.map((arch) => {
       const s = CPU_SPECS[arch];
-      const active = arch === currentArch;
+      const active2 = arch === currentArch;
       return `
-        <button type="button" role="menuitemradio" aria-checked="${active ? "true" : "false"}" class="bottombar-dropdown-item ${active ? "active" : ""}" data-cpu="${arch}">
-          <span class="dd-check">${active ? "\u2713" : ""}</span>
+        <button type="button" role="menuitemradio" aria-checked="${active2 ? "true" : "false"}" class="bottombar-dropdown-item ${active2 ? "active" : ""}" data-cpu="${arch}">
+          <span class="dd-check">${active2 ? "\u2713" : ""}</span>
           <span>${this.escapeHtml(s.shortBadge)}</span>
         </button>
       `;
     }).join("");
     const syntaxItemsHtml = supportedSyntaxes.map((syn) => {
       const s = SYNTAX_SPECS[syn];
-      const active = syn === currentSyntax;
+      const active2 = syn === currentSyntax;
       return `
-        <button type="button" role="menuitemradio" aria-checked="${active ? "true" : "false"}" class="bottombar-dropdown-item ${active ? "active" : ""}" data-syntax="${syn}">
-          <span class="dd-check">${active ? "\u2713" : ""}</span>
+        <button type="button" role="menuitemradio" aria-checked="${active2 ? "true" : "false"}" class="bottombar-dropdown-item ${active2 ? "active" : ""}" data-syntax="${syn}">
+          <span class="dd-check">${active2 ? "\u2713" : ""}</span>
           <span>${this.escapeHtml(s.shortLabel)}</span>
         </button>
       `;
@@ -28238,10 +28248,10 @@ var BaseWidget = class {
   }
   renderHeader() {
     const modeMenuItemsHtml = this.modes.map((m) => {
-      const active = m.id === this.currentMode;
+      const active2 = m.id === this.currentMode;
       return `
-          <button type="button" class="ide-widget-mode-item ${active ? "active" : ""}" data-mode-id="${this.escapeHtml(m.id)}" title="${this.escapeHtml(m.description || "")}">
-            <span class="mode-check">${active ? "\u2713" : ""}</span>
+          <button type="button" class="ide-widget-mode-item ${active2 ? "active" : ""}" data-mode-id="${this.escapeHtml(m.id)}" title="${this.escapeHtml(m.description || "")}">
+            <span class="mode-check">${active2 ? "\u2713" : ""}</span>
             <span class="mode-label">${this.escapeHtml(m.label)}</span>
           </button>
         `;
@@ -28842,12 +28852,469 @@ var GraphicsWindow = class {
   }
 };
 
+// src/ui/welcome.ts
+var STORAGE_KEY2 = "assemblysim.welcome.hidden";
+var OVERLAY_ID = "topbar-modal-welcome";
+var FEATURES = [
+  ["\u{1F9EC}", "8086'dan x86-64'e 7 i\u015Flemci nesli"],
+  ["\u2699\uFE0F", "MASM \xB7 TASM \xB7 NASM \xB7 GAS deste\u011Fi"],
+  ["\u23EF\uFE0F", "Ad\u0131m ad\u0131m \xE7al\u0131\u015Ft\u0131rma ve geri alma"],
+  ["\u{1F50D}", "Canl\u0131 yazma\xE7 ve bellek takibi"],
+  ["\u{1F5A5}\uFE0F", "CRT ekran: metin ve grafik modu"],
+  ["\u{1F50C}", "Port G/\xC7, zamanlay\u0131c\u0131 ve kesmeler"],
+  ["\u{1F4D8}", "Komut k\u0131lavuzu ve 20+ haz\u0131r \xF6rnek"],
+  ["\u{1F517}", "K\u0131sa linkle projeni payla\u015F"],
+  ["\u{1F9E9}", "S\xFCr\xFCkle-b\u0131rak paneller ve temalar"]
+];
+function shouldShowWelcome() {
+  try {
+    return typeof localStorage === "undefined" || localStorage.getItem(STORAGE_KEY2) !== "1";
+  } catch {
+    return true;
+  }
+}
+function setWelcomeHidden(hidden) {
+  try {
+    if (hidden) localStorage.setItem(STORAGE_KEY2, "1");
+    else localStorage.removeItem(STORAGE_KEY2);
+  } catch {
+  }
+}
+function showWelcome(options = {}) {
+  document.querySelectorAll(".topbar-modal-overlay").forEach((el) => el.remove());
+  const previouslyFocused = document.activeElement;
+  const hidden = !shouldShowWelcome();
+  const overlay = document.createElement("div");
+  overlay.className = "topbar-modal-overlay";
+  overlay.id = OVERLAY_ID;
+  const items = FEATURES.map(([ic, text]) => `<li><span class="welcome-item-icon" aria-hidden="true">${ic}</span>${text}</li>`).join("");
+  overlay.innerHTML = `
+    <div class="topbar-modal-card welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <button type="button" class="btn-modal-close welcome-close" id="btn-close-welcome" aria-label="Kapat">&times;</button>
+
+      <div class="welcome-hero">
+        <img class="welcome-logo" src="./favicon.svg" alt="" width="64" height="64" />
+        <h2 class="welcome-title" id="welcome-title">Ho\u015F geldiniz!</h2>
+      </div>
+
+      <ul class="welcome-list">${items}</ul>
+
+      <div class="welcome-actions">
+        <button type="button" class="topbar-btn topbar-btn-primary" id="btn-welcome-tour">\u25B6 K\u0131sa turu ba\u015Flat</button>
+        <button type="button" class="topbar-btn topbar-btn-secondary" id="btn-welcome-start">Hemen ba\u015Fla</button>
+      </div>
+
+      <div class="welcome-foot">
+        <label class="welcome-dont-show">
+          <input type="checkbox" id="welcome-dont-show" ${hidden ? "checked" : ""} />
+          Bir daha g\xF6sterme
+        </label>
+        <button type="button" class="welcome-link" id="btn-welcome-examples">\xD6rneklere g\xF6z at \u2192</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  const close = () => {
+    overlay.remove();
+    previouslyFocused?.focus?.();
+  };
+  overlay.querySelector("#welcome-dont-show")?.addEventListener("change", (e2) => {
+    setWelcomeHidden(e2.target.checked);
+  });
+  overlay.querySelector("#btn-close-welcome")?.addEventListener("click", close);
+  overlay.querySelector("#btn-welcome-start")?.addEventListener("click", close);
+  overlay.querySelector("#btn-welcome-examples")?.addEventListener("click", () => {
+    close();
+    options.onOpenManual?.("examples");
+  });
+  overlay.querySelector("#btn-welcome-tour")?.addEventListener("click", () => {
+    overlay.remove();
+    options.onStartTour?.();
+  });
+  overlay.addEventListener("click", (e2) => {
+    if (e2.target === overlay) close();
+  });
+  overlay.querySelector("#btn-welcome-tour")?.focus();
+}
+
+// src/ui/tour.ts
+var STEPS = [
+  {
+    target: ["#btn-menu-project"],
+    title: "Proje men\xFCs\xFC",
+    text: "Yeni proje olu\u015Fturun, kay\u0131tl\u0131 projelerinizi a\xE7\u0131n, kodunuzu k\u0131sa bir payla\u015F\u0131m ba\u011Flant\u0131s\u0131yla g\xF6nderin ya da projeyi .json olarak d\u0131\u015Fa/i\xE7e aktar\u0131n."
+  },
+  {
+    target: ["#btn-menu-view"],
+    title: "G\xF6r\xFCn\xFCm",
+    text: "Konsol ve dosya gezginini a\xE7\u0131p kapat\u0131n, CRT ekran\u0131n\u0131 edit\xF6r sekmesine ta\u015F\u0131y\u0131n ve haz\u0131r IDE d\xFCzenlerinden birini se\xE7in."
+  },
+  {
+    target: ["#workspace-sidebar .sidebar-section-header", "#workspace-sidebar"],
+    title: "Proje dosyalar\u0131",
+    text: "Projedeki .asm dosyalar\u0131 burada. + ile yeni dosya ekleyin, ad\u0131n\u0131 de\u011Fi\u015Ftirmek i\xE7in \xE7ift t\u0131klay\u0131n. De\u011Fi\u015Fiklikler taray\u0131c\u0131da otomatik saklan\u0131r."
+  },
+  {
+    target: ['nav[aria-label="Ba\u015Fvuru"]'],
+    title: "K\u0131lavuz ve \xF6rnekler",
+    text: "Komut k\u0131lavuzu her komutun ne yapt\u0131\u011F\u0131n\u0131 ve hangi bayraklar\u0131 etkiledi\u011Fini anlat\u0131r; kesme k\u0131lavuzu INT servislerini a\xE7\u0131klar; \xD6rnekler tek t\u0131kla edit\xF6re y\xFCklenen \xE7al\u0131\u015F\u0131r programlard\u0131r."
+  },
+  {
+    target: ["#editor-container"],
+    title: "Kod edit\xF6r\xFC",
+    text: "Assembly kodunuzu buraya yaz\u0131n. S\xF6zdizimi renklendirilir, hatal\u0131 sat\u0131rlar i\u015Faretlenir. Sat\u0131r numaras\u0131na t\u0131klayarak breakpoint (k\u0131rm\u0131z\u0131 nokta) koyabilirsiniz."
+  },
+  {
+    target: ["#btn-compile"],
+    title: "Derle",
+    text: "Kodu ger\xE7ek makine koduna \xE7evirir ve belle\u011Fe y\xFCkler. Hata varsa sat\u0131r numaras\u0131yla birlikte T\xFCrk\xE7e a\xE7\u0131klamas\u0131 konsola yaz\u0131l\u0131r."
+  },
+  {
+    target: ["#btn-run"],
+    title: "\xC7al\u0131\u015Ft\u0131r  (F5)",
+    text: "Program\u0131 se\xE7ili h\u0131zda \xE7al\u0131\u015Ft\u0131r\u0131r; bir breakpoint'e ya da program\u0131n sonuna gelince durur. \xC7al\u0131\u015F\u0131rken tekrar basmak program\u0131 durdurur."
+  },
+  {
+    target: ["#btn-next"],
+    title: "Bir ad\u0131m  (F10)",
+    text: "Yaln\u0131zca s\u0131radaki tek komutu \xE7al\u0131\u015Ft\u0131r\u0131r. Her ad\u0131mda hangi yazmac\u0131n, bayra\u011F\u0131n ve bellek h\xFCcresinin de\u011Fi\u015Fti\u011Fini g\xF6rmenin en iyi yolu budur."
+  },
+  {
+    target: ["#btn-step-back"],
+    title: "Geri ad\u0131m",
+    text: "Son \xE7al\u0131\u015Ft\u0131r\u0131lan komutu geri al\u0131r: yazma\xE7lar, bayraklar ve bellek bir \xF6nceki haline d\xF6ner. Bir hatay\u0131 bulmak i\xE7in ileri-geri gidebilirsiniz."
+  },
+  {
+    target: ["#btn-reset"],
+    title: "S\u0131f\u0131rla",
+    text: "\u0130\u015Flemciyi ba\u015Flang\u0131\xE7 durumuna d\xF6nd\xFCr\xFCr ve program\u0131 en ba\u015Ftan \xE7al\u0131\u015Ft\u0131rmaya haz\u0131rlar."
+  },
+  {
+    target: [".speed-level-group"],
+    title: "\xC7al\u0131\u015Fma h\u0131z\u0131",
+    text: "Saniyede yar\u0131m ad\u0131mdan bilgisayar\u0131n verebilece\u011Fi en y\xFCksek h\u0131za kadar ayarlay\u0131n. Yava\u015F h\u0131zda program ak\u0131\u015F\u0131n\u0131 g\xF6zle takip edebilirsiniz."
+  },
+  {
+    target: [".format-switch-group"],
+    title: "Say\u0131 bi\xE7imi",
+    text: "Yazma\xE7 ve bellek de\u011Ferlerini onalt\u0131l\u0131k (hex), onluk ya da ikilik olarak g\xF6sterir."
+  },
+  {
+    target: ["#ide-widget-registers"],
+    title: "Yazma\xE7lar ve bayraklar",
+    text: "AX, BX, CX, DX, segment yazma\xE7lar\u0131, IP ve SP ile CF, ZF, SF, OF gibi bayraklar. Son komutta de\u011Fi\u015Fenler vurgulan\u0131r."
+  },
+  {
+    target: ["#ide-widget-memory"],
+    title: "Bellek",
+    text: "Belle\u011Fi bayt bayt inceleyin; ba\u015Flang\u0131\xE7 adresini yaz\u0131p gidin. \u22EE men\xFCs\xFCnden IVT, BDA, VRAM ve ROM BIOS b\xF6lgelerini ay\u0131ran g\xF6r\xFCn\xFCm seviyesini se\xE7ebilirsiniz."
+  },
+  {
+    target: ["#ide-widget-console"],
+    title: "CRT ekran ve konsol",
+    text: "CRT sekmesi program\u0131n ekran \xE7\u0131kt\u0131s\u0131d\u0131r (INT 10h / INT 21h, B800h video belle\u011Fi). Klavye giri\u015Fi i\xE7in ekrana t\u0131klay\u0131n. Konsol sekmesinde derleme ve \xE7al\u0131\u015Fma mesajlar\u0131 yer al\u0131r."
+  },
+  {
+    target: ["#ide-widget-memory .ide-widget-header", ".ide-widget-header"],
+    title: "Paneller ta\u015F\u0131nabilir",
+    text: "Her panelin ba\u015Fl\u0131\u011F\u0131ndan tutup s\xFCr\xFCkleyerek yerini de\u011Fi\u015Ftirin. Sa\u011Fdaki d\xFC\u011Fmelerle k\xFC\xE7\xFClt\xFCn ya da kapat\u0131n; \u22EE men\xFCs\xFC panelin modlar\u0131n\u0131 i\xE7erir."
+  },
+  {
+    target: ["#bottom-cpu-btn", "#bottom-cpu-wrap"],
+    title: "\u0130\u015Flemci nesli",
+    text: "8086'dan x86-64'e kadar nesil se\xE7in. Se\xE7ilen nesilde bulunmayan komut ve yazma\xE7lar derleyici taraf\u0131ndan reddedilir; b\xF6ylece nesiller aras\u0131ndaki farklar\u0131 g\xF6r\xFCrs\xFCn\xFCz."
+  },
+  {
+    target: ["#bottom-syntax-btn", "#bottom-syntax-wrap"],
+    title: "S\xF6zdizimi",
+    text: "MASM, TASM, NASM veya GAS. Kodunuz ba\u015Fka bir s\xF6zdizimine benziyorsa alt \xE7ubukta uyar\u0131 \xE7\u0131kar."
+  },
+  {
+    target: ["#bottom-tools-btn"],
+    title: "Donan\u0131m ara\xE7lar\u0131",
+    text: "FPU (kayan nokta) ve SIMD panellerini, FPU yard\u0131mc\u0131 i\u015Flemcisini buradan a\xE7\u0131p kapat\u0131n."
+  },
+  {
+    target: ["#btn-theme-toggle"],
+    title: "Tema",
+    text: "Koyu ve a\xE7\u0131k tema aras\u0131nda ge\xE7i\u015F yap\u0131n."
+  },
+  {
+    target: ["#btn-show-welcome"],
+    title: "Tur bitti \u{1F389}",
+    text: "\xD6zellik tan\u0131t\u0131m\u0131na ve bu tura istedi\u011Finiz zaman buradan d\xF6nebilirsiniz. \u0130yi kodlamalar!"
+  }
+];
+var PAD = 6;
+var POP_GAP = 12;
+var active = null;
+function startTour(options = {}) {
+  active?.end();
+  options.onBeforeStart?.();
+  document.querySelectorAll(".topbar-modal-overlay").forEach((el) => el.remove());
+  active = new Tour();
+}
+function findTarget(step) {
+  for (const sel of step.target) {
+    for (const el of Array.from(document.querySelectorAll(sel))) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden") return el;
+    }
+  }
+  return null;
+}
+var Tour = class {
+  root;
+  shades;
+  ring;
+  pop;
+  steps;
+  index = 0;
+  target = null;
+  raf = 0;
+  onKey = (e2) => this.handleKey(e2);
+  onReflow = () => this.schedulePosition();
+  constructor() {
+    this.steps = STEPS.filter((s) => findTarget(s) !== null);
+    this.root = document.createElement("div");
+    this.root.className = "tour-root";
+    this.root.setAttribute("role", "dialog");
+    this.root.setAttribute("aria-modal", "true");
+    this.root.setAttribute("aria-labelledby", "tour-pop-title");
+    this.shades = ["top", "bottom", "left", "right"].map((side) => {
+      const d = document.createElement("div");
+      d.className = `tour-shade tour-shade-${side}`;
+      this.root.appendChild(d);
+      return d;
+    });
+    const holeBlocker = document.createElement("div");
+    holeBlocker.className = "tour-hole-blocker";
+    this.root.appendChild(holeBlocker);
+    this.ring = document.createElement("div");
+    this.ring.className = "tour-ring";
+    this.root.appendChild(this.ring);
+    this.pop = document.createElement("div");
+    this.pop.className = "tour-pop";
+    this.root.appendChild(this.pop);
+    document.body.appendChild(this.root);
+    document.body.classList.add("tour-open");
+    window.addEventListener("keydown", this.onKey, true);
+    window.addEventListener("resize", this.onReflow);
+    window.addEventListener("scroll", this.onReflow, true);
+    if (this.steps.length === 0) {
+      this.end();
+      return;
+    }
+    this.show(0);
+  }
+  show(i) {
+    this.index = Math.max(0, Math.min(i, this.steps.length - 1));
+    const step = this.steps[this.index];
+    this.target = findTarget(step);
+    if (!this.target) {
+      if (this.index < this.steps.length - 1) this.show(this.index + 1);
+      else this.end();
+      return;
+    }
+    this.target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    this.renderPop(step);
+    this.position();
+    this.pop.querySelector(".tour-btn-next")?.focus({ preventScroll: true });
+  }
+  renderPop(step) {
+    const n = this.steps.length;
+    const last = this.index === n - 1;
+    const dots = this.steps.map((_, k) => `<span class="tour-dot ${k === this.index ? "is-active" : ""} ${k < this.index ? "is-done" : ""}"></span>`).join("");
+    this.pop.innerHTML = `
+      <div class="tour-pop-head">
+        <span class="tour-pop-count">${this.index + 1} / ${n}</span>
+        <button type="button" class="tour-skip">Turu atla \u2715</button>
+      </div>
+      <h4 class="tour-pop-title" id="tour-pop-title">${step.title}</h4>
+      <p class="tour-pop-text">${step.text}</p>
+      <div class="tour-dots" aria-hidden="true">${dots}</div>
+      <div class="tour-pop-foot">
+        <button type="button" class="topbar-btn topbar-btn-secondary tour-btn-prev" ${this.index === 0 ? "disabled" : ""}>\u2190 Geri</button>
+        <button type="button" class="topbar-btn topbar-btn-primary tour-btn-next">${last ? "Bitir" : "\u0130leri \u2192"}</button>
+      </div>
+    `;
+    this.pop.querySelector(".tour-skip")?.addEventListener("click", () => this.end());
+    this.pop.querySelector(".tour-btn-prev")?.addEventListener("click", () => this.prev());
+    this.pop.querySelector(".tour-btn-next")?.addEventListener("click", () => this.next());
+  }
+  next() {
+    if (this.index >= this.steps.length - 1) this.end();
+    else this.show(this.index + 1);
+  }
+  prev() {
+    if (this.index > 0) this.show(this.index - 1);
+  }
+  handleKey(e2) {
+    const handled = ["Escape", "ArrowRight", "ArrowLeft", "Enter", "F5", "F10"];
+    if (!handled.includes(e2.key)) return;
+    e2.preventDefault();
+    e2.stopImmediatePropagation();
+    if (e2.key === "Escape") this.end();
+    else if (e2.key === "ArrowRight" || e2.key === "Enter") this.next();
+    else if (e2.key === "ArrowLeft") this.prev();
+  }
+  schedulePosition() {
+    cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(() => this.position());
+  }
+  position() {
+    if (!this.target) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const r = this.target.getBoundingClientRect();
+    const x = Math.max(0, r.left - PAD);
+    const y = Math.max(0, r.top - PAD);
+    const right = Math.min(vw, r.right + PAD);
+    const bottom = Math.min(vh, r.bottom + PAD);
+    const w = Math.max(0, right - x);
+    const h = Math.max(0, bottom - y);
+    const [top, bot, left, rgt] = this.shades;
+    Object.assign(top.style, { left: "0px", top: "0px", width: `${vw}px`, height: `${y}px` });
+    Object.assign(bot.style, { left: "0px", top: `${bottom}px`, width: `${vw}px`, height: `${Math.max(0, vh - bottom)}px` });
+    Object.assign(left.style, { left: "0px", top: `${y}px`, width: `${x}px`, height: `${h}px` });
+    Object.assign(rgt.style, { left: `${right}px`, top: `${y}px`, width: `${Math.max(0, vw - right)}px`, height: `${h}px` });
+    const box = { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` };
+    Object.assign(this.ring.style, box);
+    Object.assign(this.root.querySelector(".tour-hole-blocker").style, box);
+    const pw = this.pop.offsetWidth;
+    const ph = this.pop.offsetHeight;
+    const clampX = (v) => Math.min(Math.max(8, v), vw - pw - 8);
+    const clampY = (v) => Math.min(Math.max(8, v), vh - ph - 8);
+    const cx = x + w / 2 - pw / 2;
+    const cy = y + h / 2 - ph / 2;
+    let px;
+    let py;
+    if (vh - bottom >= ph + POP_GAP + 8) {
+      px = clampX(cx);
+      py = bottom + POP_GAP;
+    } else if (y >= ph + POP_GAP + 8) {
+      px = clampX(cx);
+      py = y - POP_GAP - ph;
+    } else if (vw - right >= pw + POP_GAP + 8) {
+      px = right + POP_GAP;
+      py = clampY(cy);
+    } else if (x >= pw + POP_GAP + 8) {
+      px = x - POP_GAP - pw;
+      py = clampY(cy);
+    } else {
+      px = clampX(cx);
+      py = clampY(bottom - ph - 16);
+    }
+    this.pop.style.left = `${px}px`;
+    this.pop.style.top = `${py}px`;
+  }
+  end() {
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener("keydown", this.onKey, true);
+    window.removeEventListener("resize", this.onReflow);
+    window.removeEventListener("scroll", this.onReflow, true);
+    this.root.remove();
+    document.body.classList.remove("tour-open");
+    if (active === this) active = null;
+  }
+};
+
+// src/ui/focusHint.ts
+function isTypingKey(e2) {
+  if (e2.ctrlKey || e2.altKey || e2.metaKey) return false;
+  const k = e2.key;
+  if (!k) return false;
+  if (k.length === 1) return true;
+  return k === "Enter" || k === "Backspace" || k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight";
+}
+function isEditable(el) {
+  const tag = el.tagName?.toLowerCase?.();
+  if (tag === "textarea" || tag === "select") return true;
+  if (tag === "input") {
+    const type = (el.type || "text").toLowerCase();
+    return !["button", "submit", "reset", "checkbox", "radio", "range", "color", "file", "image"].includes(type);
+  }
+  if (el.isContentEditable) return true;
+  return el.getAttribute?.("role") === "textbox";
+}
+var NAV_CONTAINER = '[role="menu"],[role="menubar"],[role="listbox"],[role="tree"],[role="grid"],[role="tablist"],[role="dialog"],[role="slider"],dialog';
+function isMeaningfulFocus(active2, key) {
+  if (!active2 || active2 === document.body || active2 === document.documentElement) return false;
+  if (isEditable(active2)) return true;
+  if (active2.closest?.(NAV_CONTAINER)) return true;
+  const printable = key.length === 1 && key !== " ";
+  return !printable;
+}
+var HINT_ID = "focus-hint-toast";
+var VISIBLE_MS = 5e3;
+var MUTE_MS = 6e4;
+var FocusHint = class {
+  constructor(actions) {
+    this.actions = actions;
+  }
+  el = null;
+  hideTimer;
+  mutedUntil = 0;
+  lastMode = null;
+  /** Odak dışı tuş basımında çağrılır; uyarıyı gösterir (görünürse süresini uzatır). */
+  notify() {
+    if (Date.now() < this.mutedUntil) return;
+    const mode = this.actions.isRunning() ? "run" : "idle";
+    const el = this.ensureEl();
+    if (mode !== this.lastMode) this.render(el, mode);
+    this.lastMode = mode;
+    el.classList.add("is-visible");
+    window.clearTimeout(this.hideTimer);
+    this.hideTimer = window.setTimeout(() => this.hide(), VISIBLE_MS);
+  }
+  hide() {
+    window.clearTimeout(this.hideTimer);
+    this.el?.classList.remove("is-visible");
+  }
+  ensureEl() {
+    if (this.el && this.el.isConnected) return this.el;
+    const el = document.createElement("div");
+    el.id = HINT_ID;
+    el.className = "focus-hint";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.addEventListener("click", (ev) => {
+      const btn = ev.target.closest?.("[data-focus-hint]");
+      if (!btn) return;
+      const act = btn.dataset.focusHint;
+      if (act === "screen") this.actions.focusScreen();
+      else if (act === "editor") this.actions.focusEditor();
+      else if (act === "close") this.mutedUntil = Date.now() + MUTE_MS;
+      this.hide();
+    });
+    el.addEventListener("mouseenter", () => window.clearTimeout(this.hideTimer));
+    el.addEventListener("mouseleave", () => {
+      this.hideTimer = window.setTimeout(() => this.hide(), VISIBLE_MS / 2);
+    });
+    document.body.appendChild(el);
+    this.el = el;
+    return el;
+  }
+  render(el, mode) {
+    const text = mode === "run" ? "<strong>Tu\u015Flar programa gitmiyor.</strong> Program klavyeyi yaln\u0131zca ekran (CRT/terminal) odaktayken g\xF6r\xFCr." : "<strong>Klavye oda\u011F\u0131 bo\u015Fta.</strong> Kod yazmak i\xE7in edit\xF6re, programa tu\u015F g\xF6ndermek i\xE7in ekrana t\u0131klay\u0131n.";
+    const buttons = mode === "run" ? `<button type="button" class="focus-hint-btn primary" data-focus-hint="screen">Ekrana odaklan</button>
+         <button type="button" class="focus-hint-btn" data-focus-hint="editor">Edit\xF6re</button>` : `<button type="button" class="focus-hint-btn primary" data-focus-hint="editor">Edit\xF6re odaklan</button>
+         <button type="button" class="focus-hint-btn" data-focus-hint="screen">Ekrana</button>`;
+    el.innerHTML = `
+      <span class="focus-hint-icon" aria-hidden="true">\u2328\uFE0F</span>
+      <span class="focus-hint-text">${text}</span>
+      <span class="focus-hint-actions">${buttons}
+        <button type="button" class="focus-hint-close" data-focus-hint="close" title="Bir dakika g\xF6sterme" aria-label="Kapat">\xD7</button>
+      </span>`;
+  }
+};
+
 // src/ui/main.ts
 var SPEED_LEVEL_TWO_SEC = 0;
 var SPEED_LEVEL_ONE_SEC = 10;
-var SPEED_LEVEL_DEFAULT = 15;
 var SPEED_LEVEL_CPU_MAX = 80;
 var SPEED_LEVEL_HOST_MAX = 100;
+var SPEED_LEVEL_DEFAULT = SPEED_LEVEL_HOST_MAX;
 function getSpeedExecutionConfig(level, arch = "8086") {
   const clamped = Math.max(0, Math.min(SPEED_LEVEL_HOST_MAX, Number.isFinite(level) ? level : SPEED_LEVEL_DEFAULT));
   if (clamped >= SPEED_LEVEL_HOST_MAX) {
@@ -29004,6 +29471,9 @@ var App = class {
       void this.handleIncomingShareHash();
     });
     void this.handleIncomingShareHash();
+    if (typeof document !== "undefined" && shouldShowWelcome() && !window.location?.hash) {
+      this.openWelcome();
+    }
   }
   applyInitialHardwareState(arch, _mode) {
     const proj = this.workspace.getProject();
@@ -29169,6 +29639,7 @@ var App = class {
         this.consoleView.log(`\u270F\uFE0F Proje ad\u0131 g\xFCncellendi: [${newName}]`, "info");
       },
       onOpenManual: () => this.showManual(),
+      onShowWelcome: () => this.openWelcome(),
       isManualOpen: () => this.isManualOpen,
       onToggleCrtTab: () => this.toggleCrtTab(),
       onToggleConsolePanel: () => this.toggleConsolePanel(),
@@ -29205,8 +29676,8 @@ var App = class {
         this.setDirty(true);
       },
       onDeleteFile: () => {
-        const active = this.workspace.getActiveFile();
-        this.loadFileToEditor(active);
+        const active2 = this.workspace.getActiveFile();
+        this.loadFileToEditor(active2);
       },
       onOpenManual: (section) => this.showManual(section),
       getActiveFileId: () => this.workspace.getActiveFile()?.id,
@@ -29236,15 +29707,15 @@ var App = class {
       validationDebounceMs: 120,
       delegateErrorsToConsole: true,
       onDiagnosticsChange: (errors) => {
-        const active = this.workspace.getActiveFile();
-        this.consoleView?.setLiveDiagnostics(errors, active?.name);
+        const active2 = this.workspace.getActiveFile();
+        this.consoleView?.setLiveDiagnostics(errors, active2?.name);
         this.updateControlButtonsState();
       },
       onSave: () => {
         this.flushCurrentEditorState();
         this.setDirty(false);
-        const active = this.workspace.getActiveFile();
-        this.consoleView.log(`\u{1F4BE} [${active?.name || "Belge"}] De\u011Fi\u015Fiklikler kaydedildi.`, "info");
+        const active2 = this.workspace.getActiveFile();
+        this.consoleView.log(`\u{1F4BE} [${active2?.name || "Belge"}] De\u011Fi\u015Fiklikler kaydedildi.`, "info");
       },
       onCodeChange: (code) => {
         const activeFile = this.workspace.getActiveFile();
@@ -29887,8 +30358,8 @@ var App = class {
         e2.preventDefault();
         this.flushCurrentEditorState();
         this.setDirty(false);
-        const active = this.workspace.getActiveFile();
-        this.consoleView.log(`\u{1F4BE} [${active?.name || "Belge"}] De\u011Fi\u015Fiklikler kaydedildi.`, "info");
+        const active2 = this.workspace.getActiveFile();
+        this.consoleView.log(`\u{1F4BE} [${active2?.name || "Belge"}] De\u011Fi\u015Fiklikler kaydedildi.`, "info");
         return;
       }
       if (e2.key === "F5") {
@@ -29913,10 +30384,35 @@ var App = class {
         }
         return;
       }
+      this.maybeShowFocusHint(e2);
     });
     window.addEventListener("beforeunload", () => {
       this.flushCurrentEditorState();
     });
+  }
+  focusHint;
+  /** Odak editörde/ekranda/bir giriş alanında değilken yazma tuşlarına basılırsa uyarı gösterir. */
+  maybeShowFocusHint(e2) {
+    if (e2.defaultPrevented || this.activeView !== "ide" || !isTypingKey(e2)) return;
+    if (document.querySelector(".topbar-modal-overlay")) return;
+    if (this.consoleView.isScreenFocused()) return;
+    if (isMeaningfulFocus(document.activeElement, e2.key)) return;
+    if (!this.focusHint) {
+      this.focusHint = new FocusHint({
+        isRunning: () => this.isRunning,
+        focusEditor: () => {
+          if (this.activeEditorTabType === "crt") this.switchEditorPaneToCode();
+          this.editor?.focus();
+        },
+        focusScreen: () => {
+          this.consoleView.focusScreen();
+          if (this.consoleView.isScreenFocused()) return;
+          this.focusCrtTab();
+          requestAnimationFrame(() => this.consoleView.focusScreen());
+        }
+      });
+    }
+    this.focusHint.notify();
   }
   /**
    * Ana alandaki görünümü değiştirir; yalnızca seçilen görünümün kabı görünür kalır.
@@ -29937,6 +30433,15 @@ var App = class {
       this.topbar?.render();
       this.sidebar?.render();
     }
+  }
+  /** Özellik tanıtım penceresi; oradan spotlight turu da başlatılabilir. */
+  openWelcome() {
+    showWelcome({
+      onOpenManual: (section) => this.showManual(section),
+      onStartTour: () => startTour({ onBeforeStart: () => {
+        if (this.isManualOpen) this.showEditor();
+      } })
+    });
   }
   showManual(section) {
     this.setActiveView("manual");
