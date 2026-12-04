@@ -17,6 +17,7 @@ export interface TopBarCallbacks {
   onImportProject?: (content: string) => void;
   onRenameProject?: (newName: string) => void;
   onOpenManual?: () => void;
+  onShowWelcome?: () => void;
   isManualOpen?: () => boolean;
   // View, Layout, Settings Callbacks
   onToggleCrtTab?: () => void;
@@ -242,6 +243,7 @@ export class TopBar {
 
       <!-- Sağ Taraf: Tema geçişi -->
       <div class="topbar-right">
+        <button type="button" class="topbar-icon-btn topbar-welcome-btn" id="btn-show-welcome" title="AssemblySim ile neler yapabilirsiniz?" aria-label="Özellikleri tanıt">${icon('sparkles')}<span class="topbar-welcome-label">Özellikler</span></button>
         ${this.renderThemeButton()}
       </div>
     `;
@@ -256,6 +258,11 @@ export class TopBar {
   }
 
   private bindDomEvents(): void {
+    this.container.querySelector('#btn-show-welcome')?.addEventListener('click', () => {
+      this.closeAllMenus();
+      this.callbacks.onShowWelcome?.();
+    });
+
     this.container.querySelector('#btn-theme-toggle')?.addEventListener('click', () => {
       toggleTheme();
       this.render();

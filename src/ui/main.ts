@@ -33,13 +33,16 @@ import { icon } from './icons.js';
 import { initTheme } from './theme.js';
 import { GraphicsWindow } from './graphicsWindow.js';
 import { keyEventFromBrowser } from '../cpu/keyboard.js';
+import { showWelcome, shouldShowWelcome } from './welcome.js';
+import { startTour } from './tour.js';
 import { FocusHint, isMeaningfulFocus, isTypingKey } from './focusHint.js';
 
 export const SPEED_LEVEL_TWO_SEC = 0;
 export const SPEED_LEVEL_ONE_SEC = 10;
-export const SPEED_LEVEL_DEFAULT = 15;
 export const SPEED_LEVEL_CPU_MAX = 80;
 export const SPEED_LEVEL_HOST_MAX = 100;
+/** Açılıştaki hız: bilgisayarın verebileceği en yüksek hız (Maks). */
+export const SPEED_LEVEL_DEFAULT = SPEED_LEVEL_HOST_MAX;
 
 export interface SpeedExecutionConfig {
   level: number;
@@ -231,6 +234,12 @@ export class App {
       void this.handleIncomingShareHash();
     });
     void this.handleIncomingShareHash();
+
+    // Tanıtım penceresi: "Bir daha gösterme" denmediyse açılışta göster.
+    // Paylaşım bağlantısıyla gelindiyse projeyi açma onayıyla çakışmasın.
+    if (typeof document !== 'undefined' && shouldShowWelcome() && !window.location?.hash) {
+      this.openWelcome();
+    }
   }
 
   private applyInitialHardwareState(arch: CpuArch, _mode: MemoryMode): void {
@@ -407,6 +416,7 @@ export class App {
         this.consoleView.log(`✏️ Proje adı güncellendi: [${newName}]`, 'info');
       },
       onOpenManual: () => this.showManual(),
+      onShowWelcome: () => this.openWelcome(),
       isManualOpen: () => this.isManualOpen,
       onToggleCrtTab: () => this.toggleCrtTab(),
       onToggleConsolePanel: () => this.toggleConsolePanel(),
@@ -1329,6 +1339,14 @@ export class App {
       this.topbar?.render();
       this.sidebar?.render();
     }
+  }
+
+  /** Özellik tanıtım penceresi; oradan spotlight turu da başlatılabilir. */
+  openWelcome(): void {
+    showWelcome({
+      onOpenManual: (section) => this.showManual(section),
+      onStartTour: () => startTour({ onBeforeStart: () => { if (this.isManualOpen) this.showEditor(); } }),
+    });
   }
 
   showManual(section?: ManualSection): void {
