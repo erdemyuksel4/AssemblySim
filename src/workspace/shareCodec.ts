@@ -115,6 +115,12 @@ export async function encodeProjectToShareHash(project: WorkspaceProject): Promi
   return `${SHARE_HASH_PREFIX}u:${toBase64Url(jsonBytes)}`;
 }
 
+/** Sıkıştırmasız (#share=u:) paylaşım hash'i; senkron, build sırasında statik sayfalar için kullanılır. */
+export function encodePayloadToPlainShareHash(payload: SharedProjectPayload): string {
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(payload));
+  return `${SHARE_HASH_PREFIX}u:${toBase64Url(jsonBytes)}`;
+}
+
 export function buildShareUrl(currentHref: string, shareHash: string): string {
   const hashIndex = currentHref.indexOf('#');
   const base = hashIndex === -1 ? currentHref : currentHref.slice(0, hashIndex);

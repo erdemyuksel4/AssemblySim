@@ -20,9 +20,13 @@ const mimeTypes = {
 };
 
 const server = http.createServer((req, res) => {
-  let file = req.url.split('?')[0];
+  let file = decodeURIComponent(req.url.split('?')[0]);
   if (file === '/' || file === '') file = '/index.html';
-  const filePath = path.join('docs', file);
+  let filePath = path.join('docs', file);
+  // GitHub Pages gibi: klasör adresinde index.html sun (ör. /komut/mov/)
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(filePath, 'index.html');
+  }
 
   if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
     const ext = path.extname(filePath);

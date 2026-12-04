@@ -1,5 +1,7 @@
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
+import * as esbuild from 'esbuild';
 
 const version = Date.now().toString(36);
 const today = new Date().toISOString().slice(0, 10);
@@ -64,7 +66,8 @@ ${jsonLd.featureList.map((f) => `          <li>${f}</li>`).join('\n')}
         </ul>
         <h2>Kapsanan Konular</h2>
         <p>Yerleşik komut ve mimari kılavuzu: sayı sistemleri, 8086 segmentasyon ve mimarisi, adresleme modları, yığın (stack) ve prosedürler, aritmetik/mantık komutları, 8255 PPI giriş/çıkış, kesmeler ve IVT, DMA, komut boru hattı (pipeline), önbellek ve RISC/CISC mimarisi.</p>
-        <p>Kurulum gerektirmez, verileriniz tarayıcınızda kalır.</p>
+        <p>Kurulum gerektirmez, verileriniz tarayıcınızda kalır. emu8086'ya tarayıcıda çalışan, ücretsiz bir alternatif.</p>
+        <p><a href="./komut/">8086 / x86 assembly komut kılavuzu</a> — MOV, ADD, MUL, DIV, LOOP, JMP, INT ve diğer komutların Türkçe açıklamaları ve çalıştırılabilir örnekleri.</p>
         <noscript><p><strong>AssemblySim'i kullanmak için JavaScript'i etkinleştirin.</strong></p></noscript>
       </div>`;
 
@@ -130,16 +133,48 @@ const htmlContent = `<!DOCTYPE html>
 </html>
 `;
 
+// Komut başına statik SEO sayfaları (src/seo/staticPages.ts) — TS kaynağını node için paketleyip çalıştır.
+async function loadStaticPages() {
+  const outfile = path.join('node_modules', '.cache', 'seo-pages.mjs');
+  fs.mkdirSync(path.dirname(outfile), { recursive: true });
+  await esbuild.build({
+    entryPoints: ['src/seo/staticPages.ts'],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node18',
+    outfile,
+    logLevel: 'warning',
+  });
+  const mod = await import(pathToFileURL(path.resolve(outfile)).href + '?v=' + version);
+  return mod.generateStaticPages(SITE_URL);
+}
+const staticPages = await loadStaticPages();
+
+const sitemapEntry = (loc, freq, priority) => `  <url>
+    <loc>${loc}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${freq}</changefreq>
+    <priority>${priority}</priority>
+  </url>`;
+
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${SITE_URL}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+${[
+  sitemapEntry(SITE_URL, 'weekly', '1.0'),
+  ...staticPages.map((p) => sitemapEntry(p.url, 'monthly', p.path === 'komut/index.html' ? '0.9' : '0.7')),
+].join(String.fromCharCode(10))}
 </urlset>
 `;
+
+function writeStaticPages(target) {
+  fs.rmSync(path.join(target, 'komut'), { recursive: true, force: true });
+  for (const page of staticPages) {
+    const out = path.join(target, page.path);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, page.html, 'utf8');
+  }
+}
 
 // public/ altındaki statik dosyalar (favicon, og-image, robots.txt, manifest)
 function copyPublic(target) {
@@ -149,6 +184,7 @@ function copyPublic(target) {
     if (fs.statSync(src).isFile()) fs.copyFileSync(src, path.join(target, name));
   }
   fs.writeFileSync(path.join(target, 'sitemap.xml'), sitemap, 'utf8');
+  writeStaticPages(target);
 }
 
 // Ensure directories exist
@@ -173,4 +209,4 @@ if (fs.existsSync('docs/app.js.map')) {
   fs.copyFileSync('docs/app.js.map', 'dist/app.js.map');
 }
 
-console.log(`✓ Clean build ready (version: ${version}) in both docs/ and dist/`);
+console.log(`✓ Clean build ready (version: ${version}, ${staticPages.length} SEO pages) in both docs/ and dist/`);
