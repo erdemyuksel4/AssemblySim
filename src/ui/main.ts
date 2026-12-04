@@ -33,6 +33,7 @@ import { icon } from './icons.js';
 import { initTheme } from './theme.js';
 import { GraphicsWindow } from './graphicsWindow.js';
 import { keyEventFromBrowser } from '../cpu/keyboard.js';
+import { FocusHint, isMeaningfulFocus, isTypingKey } from './focusHint.js';
 
 export const SPEED_LEVEL_TWO_SEC = 0;
 export const SPEED_LEVEL_ONE_SEC = 10;
@@ -1270,11 +1271,40 @@ export class App {
 
       // Program klavyesi burada değil: tuşlar yalnızca CRT ekranı odaktayken
       // ConsoleView.onScreenKey üzerinden IRQ1 / BIOS INT 09h'ye gider.
+      // Odak anlamlı bir yerde değilken yazılıyorsa tuşlar kaybolur: kullanıcıyı uyar.
+      this.maybeShowFocusHint(e);
     });
 
     window.addEventListener('beforeunload', () => {
       this.flushCurrentEditorState();
     });
+  }
+
+  private focusHint?: FocusHint;
+
+  /** Odak editörde/ekranda/bir giriş alanında değilken yazma tuşlarına basılırsa uyarı gösterir. */
+  private maybeShowFocusHint(e: KeyboardEvent): void {
+    if (e.defaultPrevented || this.activeView !== 'ide' || !isTypingKey(e)) return;
+    if (document.querySelector('.topbar-modal-overlay')) return;
+    if (this.consoleView.isScreenFocused()) return;
+    if (isMeaningfulFocus(document.activeElement, e.key)) return;
+    if (!this.focusHint) {
+      this.focusHint = new FocusHint({
+        isRunning: () => this.isRunning,
+        focusEditor: () => {
+          if (this.activeEditorTabType === 'crt') this.switchEditorPaneToCode();
+          this.editor?.focus();
+        },
+        focusScreen: () => {
+          this.consoleView.focusScreen();
+          if (this.consoleView.isScreenFocused()) return;
+          // Ekran görünür değil (panel kapalı/gizli): CRT sekmesini açıp tekrar dene
+          this.focusCrtTab();
+          requestAnimationFrame(() => this.consoleView.focusScreen());
+        },
+      });
+    }
+    this.focusHint.notify();
   }
 
   /**

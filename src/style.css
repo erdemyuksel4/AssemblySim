@@ -18974,3 +18974,73 @@ body {
 .ref-int-table code { font-family: var(--font-mono); font-weight: 700; color: var(--tint-blue); white-space: nowrap; }
 .ref-steps { margin: 0 0 12px 0; padding-left: 20px; font-size: 13px; line-height: 1.65; color: var(--text-1); list-style: decimal; }
 .docs-detail-opcode.ref-example-title { font-family: var(--font-sans); font-size: 18px; }
+
+/* ── Odak uyarısı: odak editör/ekran dışındayken yazılırsa ── */
+.focus-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 48px;
+  z-index: var(--z-toast, 4000);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(680px, calc(100vw - 24px));
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.35);
+  font-size: var(--text-md);
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.focus-hint.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+.focus-hint-icon { font-size: 18px; flex: none; }
+.focus-hint-text strong { color: var(--brand); }
+.focus-hint-actions { display: flex; align-items: center; gap: var(--space-1); flex: none; }
+.focus-hint-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(248, 250, 252, 0.3);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.focus-hint-btn:hover { background: rgba(248, 250, 252, 0.1); }
+.focus-hint-btn.primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-contrast);
+  font-weight: 600;
+}
+.focus-hint-btn.primary:hover { background: var(--brand-hover); }
+.focus-hint-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.focus-hint-close:hover { opacity: 1; }
+.focus-hint-btn:focus-visible,
+.focus-hint-close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@media (max-width: 600px) {
+  .focus-hint { flex-wrap: wrap; bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-hint { transition: none; }
+}

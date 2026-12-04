@@ -1072,6 +1072,11 @@ export class Editor {
     this.onDiagnosticsChange?.([]);
   }
 
+  /** Metin alanını odaklar (imleç konumu korunur). */
+  focus(): void {
+    this.textarea.focus();
+  }
+
   focusLine(line: number): void {
     this.scrollToLine(line);
     try {
